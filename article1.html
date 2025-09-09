@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Article Listener</title>
+  <meta name="theme-color" content="#007bff">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.10.377/pdf.min.js"></script>
+  <script>
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.10.377/pdf.worker.min.js';
+  </script>
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    body {
+      font-family: system-ui, -apple-system, Arial, sans-serif;
+      line-height: 1.5;
+      color: #333;
+      background-color: #f5f5f5;
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 1rem;
+    }
+    
+    header {
+      text-align: center;
+      padding: 1rem 0;
+      border-bottom: 1px solid #ddd;
+      margin-bottom: 1rem;
+    }
+    
+    header h1 {
+      font-size: 1.8rem;
+      margin-bottom: 0.5rem;
+      color: #007bff;
+    }
+    
+    button, .file-label {
+      padding: 0.8rem 1.2rem;
+      background-color: #007bff;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 1rem;
+      transition: background-color 0.2s;
+    }
+    
+    button:hover, .file-label:hover {
+      background-color: #0056b3;
+    }
+    
+    button:disabled {
+      background-color: #ccc;
+      cursor: not-allowed;
+    }
+    
+    #input-section {
+      margin: 2rem 0;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+    
+    input[type="text"] {
+      padding: 1rem;
+      border: 2px solid #ddd;
+      border-radius: 8px;
+      font-size: 1rem;
+      width: 100%;
+    }
+    
+    input[type="text"]:focus {
+      outline: none;
+      border-color: #007bff;
+    }
+    
+    .file-section {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+    
+    #process-btn {
+      background-color: #28a745;
+      font-size: 1.1rem;
+      padding: 1rem 2rem;
+    }
+    
+    #process-btn:hover {
+      background-color: #218838;
+    }
+    
+    #current-item-section {
+      margin: 2rem 0;
+      padding: 2rem;
+      border: 2px solid #007bff;
+      border-radius: 12px;
+      background-color: white;
+      box-shadow: 0 4px 6px rgba(0, 123, 255, 0.1);
+    }
+    
+    #current-title {
+      font-size: 1.4rem;
+      margin-bottom: 1rem;
+      color: #007bff;
+    }
+    
+    #summary-section {
+      margin: 1rem 0;
+      padding: 1.5rem;
+      background-color: #f8f9ff;
+      border: 1px solid #e3f2fd;
+      border-radius: 8px;
+      font-size: 1.1rem;
+      line-height: 1.6;
+    }
+    
+    #audio-player {
+      margin: 1.5rem 0;
+      display: flex;
+      gap: 1rem;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    
+    #audio-player button {
+      min-width: 120px;
+    }
+    
+    .status-message {
+      padding: 1rem;
+      margin: 1rem 0;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: 500;
+    }
+    
+    .status-success {
+      background-color: #d4edda;
+      color: #155724;
+      border: 2px solid #c3e6cb;
+    }
+    
+    .status-error {
+      background-color: #f8d7da;
+      color: #721c24;
+      border: 2px solid #f5c6cb;
+    }
+    
+    .status-info {
+      background-color: #cce7ff;
+      color: #004085;
+      border: 2px solid #99d3ff;
+    }
+    
+    #tagging-section {
+      margin: 1.5rem 0;
+      display: flex;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+    
+    #tag-input {
+      flex: 1;
+      min-width: 200px;
+      padding: 0.8rem;
+      border: 2px solid #ddd;
+      border-radius: 8px;
+    }
+    
+    #library-section {
+      margin: 2rem 0;
+    }
+    
+    #library-section h2 {
+      font-size: 1.4rem;
+      margin-bottom: 1rem;
+      color: #007bff;
+    }
+    
+    #search-input {
+      margin-bottom: 1rem;
+      padding: 0.8rem;
+      border: 2px solid #ddd;
+      border-radius: 8px;
+      width: 100%;
+    }
+    
+    #library-list {
+      list-style: none;
+    }
+    
+    #library-list li {
+      padding: 1.5rem;
+      background-color: white;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      margin-bottom: 1rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    
+    #library-list li:hover {
+      background-color: #f8f9ff;
+      border-color: #007bff;
+      transform: translateY(-2px);
+      box-shadow: 0 4px 8px rgba(0, 123, 255, 0.15);
+    }
+    
+    .item-title {
+      font-weight: bold;
+      font-size: 1.1rem;
+      margin-bottom: 0.5rem;
+      color: #007bff;
+    }
+    
+    .item-summary {
+      color: #555;
+      margin-bottom: 0.5rem;
+      line-height: 1.5;
+    }
+    
+    .item-tags {
+      font-size: 0.9rem;
+      color: #666;
+    }
+    
+    .tag-badge {
+      background: #e3f2fd;
+      padding: 4px 8px;
+      border-radius: 4px;
+      margin: 0 4px;
+      display: inline-block;
+    }
+    
+    @media (max-width: 600px) {
+      .file-section {
+        flex-direction: column;
+      }
+      
+      #audio-player {
+        justify-content: center;
+      }
+      
+      #tagging-section {
+        flex-direction: column;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🎧 Article Listener</h1>
+    <p>Listen to articles, PDFs, or any text content</p>
+  </header>
+  
+  <main>
+    <section id="input-section">
+      <input type="text" id="url-input" placeholder="Paste your text content here, or enter a URL">
+      
+      <div class="file-section">
+        <label for="pdf-input" class="file-label">📄 Choose PDF File</label>
+        <input type="file" id="pdf-input" accept=".pdf" style="display: none;">
+        <span id="file-name"></span>
+      </div>
+      
+      <button id="process-btn">🎵 Start Listening</button>
+      <div id="status-messages"></div>
+    </section>
+
+    <section id="current-item-section" style="display: none;">
+      <h2 id="current-title"></h2>
+      <div id="summary-section"></div>
+      
+      <div id="audio-player">
+        <button id="play-pause-btn">▶️ Play</button>
+        <button id="stop-btn">⏹️ Stop</button>
+        <button id="speed-btn">🏃 Speed: 1x</button>
+      </div>
+      
+      <div id="tagging-section">
+        <input id="tag-input" placeholder="Add tags (comma-separated: tech, news, etc.)">
+        <button id="add-tag-btn">💾 Save Article</button>
+      </div>
+    </section>
+
+    <section id="library-section">
+      <h2>📚 Saved Articles</h2>
+      <input id="search-input" placeholder="🔍 Search saved articles...">
+      <ul id="library-list">
+        <li style="text-align: center; color: #666; font-style: italic;">
+          No saved articles yet. Process some content above to get started!
+        </li>
+      </ul>
+    </section>
+  </main>
+
+  <script>
+    // Global variables
+    let db;
+    let currentArticle = null;
+    let currentUtterance = null;
+    const synth = window.speechSynthesis;
+    let speechRate = 1.0;
+
+    // Initialize app
+    document.addEventListener('DOMContentLoaded', () => {
+      console.log('Initializing Article Listener...');
+      setupDatabase();
+      setupEventListeners();
+      showStatus('App ready! You can now paste text or upload a PDF.', 'success');
+    });
+
+    // Database setup
+    function setupDatabase() {
+      if (!window.indexedDB) {
+        showStatus('Your browser does not support offline storage.', 'error');
+        return;
+      }
+
+      const request = indexedDB.open('ArticleListenerDB', 1);
+
+      request.onupgradeneeded = (event) => {
+        db = event.target.result;
+        if (!db.objectStoreNames.contains('articles')) {
+          const store = db.createObjectStore('articles', { keyPath: 'id', autoIncrement: true });
+          store.createIndex('title', 'title', { unique: false });
+          store.createIndex('tags', 'tags', { multiEntry: true });
+        }
+      };
+
+      request.onsuccess = (event) => {
+        db = event.target.result;
+        console.log('Database ready');
+        loadLibrary();
+      };
+
+      request.onerror = (event) => {
+        console.error('Database error:', event.target.error);
+        showStatus('Database setup failed. Saved articles will not work.', 'error');
+      };
+    }
+
+    // Event listeners
+    function setupEventListeners() {
+      document.querySelector('.file-label').onclick = () => {
+        document.getElementById('pdf-input').click();
+      };
+
+      document.getElementById('pdf-input').onchange = (e) => {
+        const fileName = document.getElementById('file-name');
+        if (e.target.files.length > 0) {
+          fileName.textContent = `Selected: ${e.target.files[0].name}`;
+          fileName.style.color = '#28a745';
+          processContent(); // Automatically process the file
+        } else {
+          fileName.textContent = '';
+        }
+      };
+
+      document.getElementById('play-pause-btn').onclick = togglePlayPause;
+      document.getElementById('stop-btn').onclick = stopPlayback;
+      document.getElementById('speed-btn').onclick = toggleSpeed;
+      document.getElementById('add-tag-btn').onclick = saveArticle;
+      document.getElementById('search-input').oninput = (e) => loadLibrary(e.target.value);
+
+      // Enter key shortcuts
+      document.getElementById('url-input').onkeypress = (e) => {
+        if (e.key === 'Enter') processContent();
+      };
+      document.getElementById('tag-input').onkeypress = (e) => {
+        if (e.key === 'Enter') saveArticle();
+      };
+    }
+
+    // Status messages
+    function showStatus(message, type = 'info') {
+      const container = document.getElementById('status-messages');
+      container.innerHTML = `<div class="status-message status-${type}">${message}</div>`;
+      setTimeout(() => {
+        container.innerHTML = '';
+      }, 5000);
+    }
+
+    // Main processing function
+    async function processContent() {
+      const button = document.getElementById('process-btn');
+      const urlInput = document.getElementById('url-input');
+      const pdfFile = document.getElementById('pdf-input').files[0];
+
+      button.disabled = true;
+      button.textContent = '⏳ Processing...';
+
+      try {
+        let text = '';
+        let title = 'Untitled Article';
+
+        if (pdfFile) {
+          showStatus('Processing PDF file...', 'info');
+          const result = await processPDF(pdfFile);
+          text = result.text;
+          title = result.title;
+        } else if (urlInput.value.trim()) {
+          const input = urlInput.value.trim();
+          if (input.startsWith('http')) {
+            showStatus('Fetching content from URL...', 'info');
+            try {
+              const result = await fetchURL(input);
+              text = result.text;
+              title = result.title;
+            } catch (error) {
+              showStatus('Could not fetch URL. Try copying and pasting the text instead.', 'error');
+              return;
+            }
+          } else {
+            text = input;
+            title = text.substring(0, 50) + (text.length > 50 ? '...' : '');
+          }
+        } else {
+          showStatus('Please paste some text or upload a PDF file.', 'error');
+          return;
+        }
+
+        if (text.length < 10) {
+          showStatus('Text is too short to process.', 'error');
+          return;
+        }
+
+        displayArticle(text, title);
+        showStatus('Content loaded successfully! Click Play to listen.', 'success');
+        
+        // Clear inputs
+        urlInput.value = '';
+        document.getElementById('pdf-input').value = '';
+        document.getElementById('file-name').textContent = '';
+
+      } catch (error) {
+        console.error('Processing error:', error);
+        showStatus(`Error: ${error.message}`, 'error');
+      } finally {
+        button.disabled = false;
+        button.textContent = '🎵 Start Listening';
+      }
+    }
+
+    // Process PDF
+    async function processPDF(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = async function(event) {
+          try {
+            const pdfData = new Uint8Array(event.target.result);
+            const pdf = await pdfjsLib.getDocument({ data: pdfData }).promise;
+            let text = '';
+            for (let i = 1; i <= pdf.numPages; i++) {
+              const page = await pdf.getPage(i);
+              const textContent = await page.getTextContent();
+              text += textContent.items.map(item => item.str).join(' ');
+            }
+            resolve({
+              text: text,
+              title: file.name.replace('.pdf', '')
+            });
+          } catch (error) {
+            console.error('Error processing PDF:', error);
+            reject(new Error('Could not process PDF. The file might be corrupted or in an unsupported format.'));
+          }
+        };
+        reader.onerror = () => reject(new Error('Failed to read PDF file'));
+        reader.readAsArrayBuffer(file);
+      });
+    }
+
+    // Fetch URL (will likely fail due to CORS)
+    async function fetchURL(url) {
+      const response = await fetch(url);
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+      const html = await response.text();
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(html, 'text/html');
+      
+      const title = doc.querySelector('title')?.textContent || url;
+      const bodyText = doc.body?.textContent || doc.body?.innerText || '';
+      
+      return {
+        text: bodyText.replace(/\s+/g, ' ').trim(),
+        title: title.trim()
+      };
+    }
+
+    // Display article
+    function displayArticle(text, title) {
+      stopPlayback();
+
+      const cleanText = text.replace(/\s+/g, ' ').trim();
+      const summary = createSummary(cleanText);
+
+      currentArticle = {
+        title: title,
+        fullText: cleanText,
+        summary: summary,
+        tags: [],
+        createdAt: new Date().toISOString()
+      };
+
+      document.getElementById('current-item-section').style.display = 'block';
+      document.getElementById('current-title').textContent = title;
+      document.getElementById('summary-section').textContent = summary;
+      document.getElementById('tag-input').value = '';
+
+      // Scroll to article
+      document.getElementById('current-item-section').scrollIntoView({ 
+        behavior: 'smooth', 
+        block: 'start' 
+      });
+    }
+
+    // Create summary
+    function createSummary(text) {
+      const sentences = text.split(/[.!?]+/).filter(s => s.trim().length > 20);
+      const summaryLength = Math.min(3, sentences.length);
+      return sentences.slice(0, summaryLength).join('. ').trim() + '.';
+    }
+
+    // Audio controls
+    function togglePlayPause() {
+      const button = document.getElementById('play-pause-btn');
+      
+      if (!currentArticle) {
+        showStatus('No article loaded', 'error');
+        return;
+      }
+
+      if (synth.speaking) {
+        if (synth.paused) {
+          synth.resume();
+          button.textContent = '⏸️ Pause';
+          showStatus('Resumed playback', 'info');
+        } else {
+          synth.pause();
+          button.textContent = '▶️ Resume';
+          showStatus('Paused playback', 'info');
+        }
+      } else {
+        startPlayback();
+      }
+    }
+
+    function startPlayback() {
+      const button = document.getElementById('play-pause-btn');
+      currentUtterance = new SpeechSynthesisUtterance(currentArticle.fullText);
+      
+      currentUtterance.rate = speechRate;
+      currentUtterance.pitch = 1.0;
+      currentUtterance.volume = 1.0;
+      
+      currentUtterance.onstart = () => {
+        button.textContent = '⏸️ Pause';
+        showStatus('Playing audio...', 'info');
+      };
+      
+      currentUtterance.onend = () => {
+        button.textContent = '▶️ Play';
+        showStatus('Playback finished', 'success');
+      };
+      
+      currentUtterance.onerror = () => {
+        button.textContent = '▶️ Play';
+        showStatus('Playback error occurred', 'error');
+      };
+      
+      synth.speak(currentUtterance);
+    }
+
+    function stopPlayback() {
+      if (synth.speaking) {
+        synth.cancel();
+      }
+      document.getElementById('play-pause-btn').textContent = '▶️ Play';
+      showStatus('Playback stopped', 'info');
+    }
+
+    function toggleSpeed() {
+      const button = document.getElementById('speed-btn');
+      const speeds = [0.5, 0.75, 1.0, 1.25, 1.5, 2.0];
+      const currentIndex = speeds.indexOf(speechRate);
+      speechRate = speeds[(currentIndex + 1) % speeds.length];
+      
+      button.textContent = `🏃 Speed: ${speechRate}x`;
+      
+      if (synth.speaking) {
+        stopPlayback();
+        setTimeout(startPlayback, 100);
+      }
+    }
+
+    // Save article
+    function saveArticle() {
+      if (!currentArticle) {
+        showStatus('No article to save', 'error');
+        return;
+      }
+
+      if (!db) {
+        showStatus('Cannot save - database not available', 'error');
+        return;
+      }
+
+      const tagInput = document.getElementById('tag-input');
+      const tags = tagInput.value.split(',')
+        .map(tag => tag.trim())
+        .filter(tag => tag !== '');
+
+      currentArticle.tags = [...new Set([...currentArticle.tags, ...tags])];
+      currentArticle.updatedAt = new Date().toISOString();
+
+      const transaction = db.transaction(['articles'], 'readwrite');
+      const store = transaction.objectStore('articles');
+      const request = currentArticle.id ? store.put(currentArticle) : store.add(currentArticle);
+
+      request.onsuccess = (event) => {
+        if (!currentArticle.id) {
+          currentArticle.id = event.target.result;
+        }
+        showStatus('Article saved successfully!', 'success');
+        tagInput.value = '';
+        loadLibrary();
+      };
+
+      request.onerror = () => {
+        showStatus('Failed to save article', 'error');
+      };
+    }
+
+    // Load library
+    function loadLibrary(searchTerm = '') {
+      if (!db) return;
+
+      const list = document.getElementById('library-list');
+      const transaction = db.transaction(['articles'], 'readonly');
+      const store = transaction.objectStore('articles');
+      const request = store.getAll();
+
+      request.onsuccess = () => {
+        let articles = request.result.sort((a, b) => 
+          new Date(b.createdAt || 0) - new Date(a.createdAt || 0)
+        );
+
+        if (searchTerm) {
+          const term = searchTerm.toLowerCase();
+          articles = articles.filter(article =>
+            article.title.toLowerCase().includes(term) ||
+            article.summary.toLowerCase().includes(term) ||
+            (article.tags && article.tags.some(tag => tag.toLowerCase().includes(term)))
+          );
+        }
+
+        list.innerHTML = '';
+
+        if (articles.length === 0) {
+          list.innerHTML = `<li style="text-align: center; color: #666; font-style: italic;">
+            ${searchTerm ? 'No matching articles found.' : 'No saved articles yet.'}
+          </li>`;
+          return;
+        }
+
+        articles.forEach(article => {
+          const li = document.createElement('li');
+          li.innerHTML = `
+            <div class="item-title">${escapeHtml(article.title)}</div>
+            <div class="item-summary">${escapeHtml(article.summary)}</div>
+            <div class="item-tags">
+              <strong>Tags:</strong> 
+              ${article.tags && article.tags.length > 0 
+                ? article.tags.map(tag => `<span class="tag-badge">${escapeHtml(tag)}</span>`).join('')
+                : '<em>none</em>'
+              }
+            </div>
+          `;
+
+          li.onclick = () => {
+            displayArticle(article.fullText, article.title);
+            currentArticle = { ...article };
+            showStatus(`Loaded: ${article.title}`, 'success');
+          };
+
+          list.appendChild(li);
+        });
+      };
+    }
+
+    // Utility function
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    // Initialize speech synthesis
+    if ('speechSynthesis' in window) {
+      console.log('Speech synthesis supported');
+    } else {
+      showStatus('Text-to-speech not supported in this browser', 'error');
+    }
+  </script>
+</body>
+</html>
